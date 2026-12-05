@@ -15,7 +15,8 @@ FILE_PATTERNS          = *.h \
 RECURSIVE              = YES
 TOC_INCLUDE_HEADINGS   = 5
 
-# HTML output, styled with Doxygen Awesome
+# HTML output only, styled with Doxygen Awesome
+GENERATE_LATEX         = NO
 GENERATE_TREEVIEW      = YES
 HTML_COLORSTYLE        = LIGHT
 HTML_HEADER            = "@AUTODOXY_DOCS_DIR@/header.html"
