@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-project(AutoDoxygen VERSION 0.0.1 LANGUAGES NONE)
+project(AutoDoxygen VERSION 0.1.0 LANGUAGES NONE)
 
 if(DEFINED AUTODOXY_HEADER_DIR)
     message(WARNING

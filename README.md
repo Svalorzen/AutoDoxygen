@@ -14,7 +14,7 @@ too):
 ```cmake
 CPMAddPackage(
     GITHUB_REPOSITORY "svalorzen/AutoDoxygen"
-    GIT_TAG "main"
+    GIT_TAG "v0.1.0"
 )
 autodoxygen_add_docs(HEADER_DIR "include")
 ```
@@ -40,7 +40,7 @@ option(MYLIB_BUILD_DOCS "Build the documentation" ${PROJECT_IS_TOP_LEVEL})
 if(MYLIB_BUILD_DOCS)
     CPMAddPackage(
         GITHUB_REPOSITORY "svalorzen/AutoDoxygen"
-        GIT_TAG "main"
+        GIT_TAG "v0.1.0"
     )
     autodoxygen_add_docs(HEADER_DIR "include")
 endif()
