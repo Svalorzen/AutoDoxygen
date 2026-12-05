@@ -9,7 +9,10 @@ if(DEFINED AUTODOXY_HEADER_DIR)
         "after adding the package instead; see the README.")
 endif()
 
-include(cmake/CPM.cmake)
+# Projects adding us through CPM already have it loaded; don't replace theirs.
+if(NOT COMMAND CPMAddPackage)
+    include(cmake/CPM.cmake)
+endif()
 CPMAddPackage(
     GITHUB_REPOSITORY "jothepro/doxygen-awesome-css"
     GIT_TAG v2.3.3
