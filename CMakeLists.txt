@@ -15,7 +15,7 @@ if(NOT COMMAND CPMAddPackage)
 endif()
 CPMAddPackage(
     GITHUB_REPOSITORY "jothepro/doxygen-awesome-css"
-    GIT_TAG v2.3.3
+    GIT_TAG v2.5.0
     DOWNLOAD_ONLY YES
 )
 
