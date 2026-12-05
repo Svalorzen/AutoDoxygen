@@ -9,15 +9,25 @@ if(DEFINED AUTODOXY_HEADER_DIR)
         "after adding the package instead; see the README.")
 endif()
 
-# Projects adding us through CPM already have it loaded; don't replace theirs.
-if(NOT COMMAND CPMAddPackage)
-    include(cmake/CPM.cmake)
+# Fetch Doxygen Awesome through CPM when the project uses it, so its source
+# cache applies, and through CMake's FetchContent otherwise.
+set(awesome_version v2.5.0)
+if(COMMAND CPMAddPackage)
+    CPMAddPackage(
+        NAME doxygen-awesome-css
+        GITHUB_REPOSITORY "jothepro/doxygen-awesome-css"
+        GIT_TAG ${awesome_version}
+        DOWNLOAD_ONLY YES
+    )
+else()
+    include(FetchContent)
+    FetchContent_Declare(doxygen-awesome-css
+        GIT_REPOSITORY "https://github.com/jothepro/doxygen-awesome-css.git"
+        GIT_TAG ${awesome_version}
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(doxygen-awesome-css)
 endif()
-CPMAddPackage(
-    GITHUB_REPOSITORY "jothepro/doxygen-awesome-css"
-    GIT_TAG v2.5.0
-    DOWNLOAD_ONLY YES
-)
 
 # autodoxygen_add_docs() runs in its caller's scope, so remember where our files are.
 set_property(GLOBAL PROPERTY AUTODOXY_DOCS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/docs")

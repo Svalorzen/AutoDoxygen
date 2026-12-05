@@ -8,7 +8,9 @@ to create a visually appealing documentation.
 It needs [Doxygen](https://www.doxygen.nl). If [Graphviz](https://graphviz.org)
 is installed too, the docs include class and include graphs.
 
-Simply add to your main `CMakeLists.txt` file the following:
+Simply add to your main `CMakeLists.txt` file the following, using
+[CPM](https://github.com/cpm-cmake/CPM.cmake) (CMake's `FetchContent` works
+too):
 ```cmake
 CPMAddPackage(
     GITHUB_REPOSITORY "svalorzen/AutoDoxygen"
