@@ -5,9 +5,6 @@ This is a project that allows you to painlessly setup Doxygen for your C++
 repository, while using [Doxygen Awesome](https://github.com/jothepro/doxygen-awesome-css)
 to create a visually appealing documentation.
 
-The specific settings used are not really meant to be configured; if you want to
-change them feel free to fork this repo for your own usage.
-
 Simply add to your main `CMakeLists.txt` file the following:
 ```cmake
 CPMAddPackage(
@@ -24,3 +21,21 @@ to the `CMakeLists.txt` calling the function; it defaults to `include`.
 
 Every project that calls `autodoxygen_add_docs()` gets its own target, so the
 docs of nested projects can be built separately.
+
+Changing settings
+-----------------
+
+To change any Doxygen setting, write the settings you want in a file and pass
+it as `DOXYFILE`:
+```cmake
+autodoxygen_add_docs(HEADER_DIR "include" DOXYFILE "docs/Doxyfile")
+```
+The file is read after AutoDoxygen's own settings, so its values win; use `+=`
+to add to a list instead of replacing it. Relative paths in it are relative to
+the `CMakeLists.txt` calling the function. For example, to use your README as
+the main page and add a stylesheet:
+```
+USE_MDFILE_AS_MAINPAGE = README.md
+INPUT                 += README.md
+HTML_EXTRA_STYLESHEET += docs/extra.css
+```

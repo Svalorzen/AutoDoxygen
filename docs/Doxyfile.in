@@ -29,3 +29,6 @@ HTML_EXTRA_FILES       = "@AUTODOXY_AWESOME_DIR@/doxygen-awesome-darkmode-toggle
 # Graphs
 COLLABORATION_GRAPH    = NO
 DOT_IMAGE_FORMAT       = svg
+
+# The user's DOXYFILE, if any: read last, so its settings win.
+@AUTODOXY_USER_INCLUDE@
