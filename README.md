@@ -9,12 +9,18 @@ The specific settings used are not really meant to be configured; if you want to
 change them feel free to fork this repo for your own usage.
 
 Simply add to your main `CMakeLists.txt` file the following:
-```
-set(AUTODOXY_HEADER_DIR "include")
+```cmake
 CPMAddPackage(
     GITHUB_REPOSITORY "svalorzen/AutoDoxygen"
     GIT_TAG "main"
 )
+autodoxygen_add_docs(HEADER_DIR "include")
 ```
-Remember to set `AUTODOXY_HEADER_DIR` to the name of the folder (from your
-`SOURCE_DIR`) that contains the header files to document!
+This adds the target `autodoc_<project>`, named after your `project()`, which
+generates the docs in `<build dir>/docs/doxygen/html`.
+
+`HEADER_DIR` is the folder that contains the header files to document, relative
+to the `CMakeLists.txt` calling the function; it defaults to `include`.
+
+Every project that calls `autodoxygen_add_docs()` gets its own target, so the
+docs of nested projects can be built separately.

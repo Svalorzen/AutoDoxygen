@@ -1,43 +1,68 @@
 cmake_minimum_required(VERSION 3.23)
 
-project(AutoDoxygen VERSION 0.0.1)
+project(AutoDoxygen VERSION 0.0.1 LANGUAGES NONE)
+
+if(DEFINED AUTODOXY_HEADER_DIR)
+    message(WARNING
+        "AutoDoxygen: AUTODOXY_HEADER_DIR is no longer used, and no docs target "
+        "was created from it. Call autodoxygen_add_docs(HEADER_DIR ${AUTODOXY_HEADER_DIR}) "
+        "after adding the package instead; see the README.")
+endif()
 
 include(cmake/CPM.cmake)
 CPMAddPackage(
     GITHUB_REPOSITORY "jothepro/doxygen-awesome-css"
     GIT_TAG v2.3.3
+    DOWNLOAD_ONLY YES
 )
 
-find_package(Doxygen REQUIRED)
+# autodoxygen_add_docs() runs in its caller's scope, so remember where our files are.
+set_property(GLOBAL PROPERTY AUTODOXY_DOCS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/docs")
+set_property(GLOBAL PROPERTY AUTODOXY_AWESOME_DIR "${doxygen-awesome-css_SOURCE_DIR}")
 
-if (NOT DEFINED AUTODOXY_HEADER_DIR)
-    set(AUTODOXY_HEADER_DIR "include")
-endif()
+# autodoxygen_add_docs([HEADER_DIR <dir>])
+#
+# Adds the target autodoc_<project>, which builds the docs of the calling
+# project. HEADER_DIR is relative to the calling CMakeLists.txt and defaults
+# to "include".
+function(autodoxygen_add_docs)
+    cmake_parse_arguments(PARSE_ARGV 0 ARG "" "HEADER_DIR" "")
+    if(ARG_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "autodoxygen_add_docs: unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
+    endif()
+    if(NOT DEFINED ARG_HEADER_DIR)
+        set(ARG_HEADER_DIR "include")
+    endif()
 
-set(DOXYGEN_INPUT_DIR "${CMAKE_SOURCE_DIR}/${AUTODOXY_HEADER_DIR}")
-set(DOXYGEN_OUTPUT_DIR "${CMAKE_BINARY_DIR}/docs/doxygen")
-set(DOXYGEN_INDEX_FILE "${DOXYGEN_OUTPUT_DIR}/html/index.html")
+    find_package(Doxygen REQUIRED)
 
-file(MAKE_DIRECTORY ${DOXYGEN_OUTPUT_DIR})
+    # Values substituted into Doxyfile.in.
+    get_property(AUTODOXY_DOCS_DIR GLOBAL PROPERTY AUTODOXY_DOCS_DIR)
+    get_property(AUTODOXY_AWESOME_DIR GLOBAL PROPERTY AUTODOXY_AWESOME_DIR)
+    set(AUTODOXY_PROJECT_NAME "${PROJECT_NAME}")
+    get_filename_component(AUTODOXY_INPUT_DIR "${ARG_HEADER_DIR}" ABSOLUTE
+                           BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+    set(AUTODOXY_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/docs/doxygen")
 
-set(DOXYFILE_IN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/docs")
-set(DOXYFILE_IN "${DOXYFILE_IN_DIR}/Doxyfile.in")
-set(DOXYFILE_OUT "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile")
+    set(doxyfile "${CMAKE_CURRENT_BINARY_DIR}/docs/Doxyfile")
+    set(index_file "${AUTODOXY_OUTPUT_DIR}/html/index.html")
 
-configure_file("${DOXYFILE_IN}" "${DOXYFILE_OUT}" @ONLY)
+    configure_file("${AUTODOXY_DOCS_DIR}/Doxyfile.in" "${doxyfile}" @ONLY)
+    file(MAKE_DIRECTORY "${AUTODOXY_OUTPUT_DIR}")
 
-# CONFIGURE_DEPENDS re-runs the glob on every build, so new files are noticed.
-file(GLOB_RECURSE DOC_INPUTS CONFIGURE_DEPENDS
-     "${DOXYGEN_INPUT_DIR}/*.h"
-     "${DOXYGEN_INPUT_DIR}/*.hh"
-     "${DOXYGEN_INPUT_DIR}/*.hpp"
-     "${DOXYGEN_INPUT_DIR}/*.hxx"
-     "${DOXYGEN_INPUT_DIR}/*.h++"
-     "${DOXYGEN_INPUT_DIR}/*.md")
+    # CONFIGURE_DEPENDS re-runs the glob on every build, so new files are noticed.
+    file(GLOB_RECURSE inputs CONFIGURE_DEPENDS
+         "${AUTODOXY_INPUT_DIR}/*.h"
+         "${AUTODOXY_INPUT_DIR}/*.hh"
+         "${AUTODOXY_INPUT_DIR}/*.hpp"
+         "${AUTODOXY_INPUT_DIR}/*.hxx"
+         "${AUTODOXY_INPUT_DIR}/*.h++"
+         "${AUTODOXY_INPUT_DIR}/*.md")
 
-add_custom_command(OUTPUT ${DOXYGEN_INDEX_FILE}
-                   DEPENDS "${DOXYFILE_OUT}" ${DOC_INPUTS} "${DOXYFILE_IN_DIR}/custom.css" "${DOXYFILE_IN_DIR}/header.html"
-                   COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYFILE_OUT}
-                   COMMENT "Generating docs")
+    add_custom_command(OUTPUT "${index_file}"
+                       DEPENDS "${doxyfile}" ${inputs} "${AUTODOXY_DOCS_DIR}/custom.css" "${AUTODOXY_DOCS_DIR}/header.html"
+                       COMMAND "${DOXYGEN_EXECUTABLE}" "${doxyfile}"
+                       COMMENT "Generating docs for ${PROJECT_NAME}")
 
-add_custom_target(Doxygen ALL DEPENDS ${DOXYGEN_INDEX_FILE})
+    add_custom_target("autodoc_${PROJECT_NAME}" ALL DEPENDS "${index_file}")
+endfunction()
