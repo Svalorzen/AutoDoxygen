@@ -147,3 +147,9 @@ function(autodoxygen_add_docs)
     endif()
     add_custom_target("autodoc_${PROJECT_NAME}" ${all} DEPENDS "${index_file}")
 endfunction()
+
+# Tests, only when AutoDoxygen is the top-level project; run them with ctest.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

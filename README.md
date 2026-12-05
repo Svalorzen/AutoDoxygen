@@ -72,3 +72,14 @@ change, list those files in `DEPENDS`:
 autodoxygen_add_docs(HEADER_DIR "include" DOXYFILE "docs/Doxyfile"
                      DEPENDS "README.md" "docs/extra.css")
 ```
+
+Tests
+-----
+
+The tests in `tests/` build small projects that use AutoDoxygen and check the
+results. They need Doxygen and network access, and run when this repository is
+built on its own:
+```sh
+cmake -S . -B build
+cd build && ctest --output-on-failure
+```
