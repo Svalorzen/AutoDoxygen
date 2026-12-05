@@ -20,15 +20,16 @@ CPMAddPackage(
 set_property(GLOBAL PROPERTY AUTODOXY_DOCS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/docs")
 set_property(GLOBAL PROPERTY AUTODOXY_AWESOME_DIR "${doxygen-awesome-css_SOURCE_DIR}")
 
-# autodoxygen_add_docs([HEADER_DIR <dir>] [DOXYFILE <file>])
+# autodoxygen_add_docs([HEADER_DIR <dir>] [DOXYFILE <file>] [ALL])
 #
 # Adds the target autodoc_<project>, which builds the docs of the calling
 # project. Paths are relative to the calling CMakeLists.txt.
 #
 # HEADER_DIR  Folder with the headers to document; defaults to "include".
 # DOXYFILE    Doxygen settings that override ours; it is read last.
+# ALL         Also build the docs as part of the default build.
 function(autodoxygen_add_docs)
-    cmake_parse_arguments(PARSE_ARGV 0 ARG "" "HEADER_DIR;DOXYFILE" "")
+    cmake_parse_arguments(PARSE_ARGV 0 ARG "ALL" "HEADER_DIR;DOXYFILE" "")
     if(ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "autodoxygen_add_docs: unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
     endif()
@@ -88,5 +89,9 @@ function(autodoxygen_add_docs)
                        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
                        COMMENT "Generating docs for ${PROJECT_NAME}")
 
-    add_custom_target("autodoc_${PROJECT_NAME}" ALL DEPENDS "${index_file}")
+    set(all "")
+    if(ARG_ALL)
+        set(all ALL)
+    endif()
+    add_custom_target("autodoc_${PROJECT_NAME}" ${all} DEPENDS "${index_file}")
 endfunction()

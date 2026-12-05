@@ -17,7 +17,12 @@ CPMAddPackage(
 autodoxygen_add_docs(HEADER_DIR "include")
 ```
 This adds the target `autodoc_<project>`, named after your `project()`, which
-generates the docs in `<build dir>/docs/doxygen/html`.
+generates the docs in `<build dir>/docs/doxygen/html`:
+```sh
+cmake --build build --target autodoc_<project>
+```
+The docs are not part of the default build; pass `ALL` to
+`autodoxygen_add_docs()` if you want them to be.
 
 `HEADER_DIR` is the folder that contains the header files to document, relative
 to the `CMakeLists.txt` calling the function; it defaults to `include`.
