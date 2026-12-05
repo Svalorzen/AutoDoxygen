@@ -21,7 +21,8 @@ TOC_INCLUDE_HEADINGS   = 5
 GENERATE_LATEX         = NO
 GENERATE_TREEVIEW      = YES
 HTML_COLORSTYLE        = LIGHT
-HTML_HEADER            = "@AUTODOXY_DOCS_DIR@/header.html"
+HTML_HEADER            = "@AUTODOXY_HEADER@"
+@AUTODOXY_COPY_CLIPBOARD@
 HTML_EXTRA_STYLESHEET  = "@AUTODOXY_AWESOME_DIR@/doxygen-awesome.css" \
                          "@AUTODOXY_DOCS_DIR@/custom.css"
 HTML_EXTRA_FILES       = "@AUTODOXY_AWESOME_DIR@/doxygen-awesome-darkmode-toggle.js" \

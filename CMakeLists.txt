@@ -71,6 +71,35 @@ function(autodoxygen_add_docs)
         get_filename_component(AUTODOXY_DOT_PATH "${dot}" DIRECTORY)
     endif()
 
+    # Doxygen Awesome's extensions need their scripts in the page header, and
+    # the header template differs between Doxygen versions: start from the
+    # installed Doxygen's own default header and add the scripts to it.
+    set(header_dir "${CMAKE_CURRENT_BINARY_DIR}/docs/default-header")
+    set(extensions_file "${AUTODOXY_DOCS_DIR}/header-extensions.html")
+    file(MAKE_DIRECTORY "${header_dir}")
+    execute_process(COMMAND "${DOXYGEN_EXECUTABLE}" -w html header.html footer.html style.css
+                    WORKING_DIRECTORY "${header_dir}"
+                    RESULT_VARIABLE result OUTPUT_QUIET ERROR_QUIET)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "autodoxygen_add_docs: could not get Doxygen's default header.")
+    endif()
+    file(READ "${header_dir}/header.html" header)
+    file(READ "${extensions_file}" extensions)
+    string(REPLACE "</head>" "${extensions}</head>" header "${header}")
+    file(WRITE "${header_dir}/header-awesome.html" "${header}")
+    # configure_file only rewrites the header when it changed, so the docs
+    # aren't rebuilt after every CMake run.
+    set(AUTODOXY_HEADER "${CMAKE_CURRENT_BINARY_DIR}/docs/header.html")
+    configure_file("${header_dir}/header-awesome.html" "${AUTODOXY_HEADER}" COPYONLY)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${extensions_file}")
+
+    # Doxygen >= 1.10 has its own copy button, which would duplicate Doxygen
+    # Awesome's; older versions don't know the setting.
+    set(AUTODOXY_COPY_CLIPBOARD "")
+    if(DOXYGEN_VERSION VERSION_GREATER_EQUAL 1.10)
+        set(AUTODOXY_COPY_CLIPBOARD "HTML_COPY_CLIPBOARD    = NO")
+    endif()
+
     set(AUTODOXY_USER_INCLUDE "")
     set(user_doxyfile "")
     if(ARG_DOXYFILE)
@@ -97,7 +126,7 @@ function(autodoxygen_add_docs)
     # Running from the caller's folder makes relative paths in DOXYFILE
     # resolve from there.
     add_custom_command(OUTPUT "${index_file}"
-                       DEPENDS "${doxyfile}" ${user_doxyfile} ${inputs} "${AUTODOXY_DOCS_DIR}/custom.css" "${AUTODOXY_DOCS_DIR}/header.html"
+                       DEPENDS "${doxyfile}" ${user_doxyfile} ${inputs} "${AUTODOXY_DOCS_DIR}/custom.css" "${AUTODOXY_HEADER}"
                        COMMAND "${DOXYGEN_EXECUTABLE}" "${doxyfile}"
                        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
                        COMMENT "Generating docs for ${PROJECT_NAME}")
