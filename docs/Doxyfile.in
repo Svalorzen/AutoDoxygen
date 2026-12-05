@@ -2,6 +2,8 @@
 # The @...@ values are filled in by autodoxygen_add_docs().
 
 PROJECT_NAME           = "@AUTODOXY_PROJECT_NAME@"
+PROJECT_NUMBER         = "@AUTODOXY_PROJECT_VERSION@"
+PROJECT_BRIEF          = "@AUTODOXY_PROJECT_BRIEF@"
 OUTPUT_DIRECTORY       = "@AUTODOXY_OUTPUT_DIR@"
 
 # Input
