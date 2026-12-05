@@ -30,6 +30,22 @@ to the `CMakeLists.txt` calling the function; it defaults to `include`.
 Every project that calls `autodoxygen_add_docs()` gets its own target, so the
 docs of nested projects can be built separately.
 
+Calling `autodoxygen_add_docs()` requires Doxygen when configuring. If your
+project may be built without it, for example when it is used as a dependency,
+you can make the docs optional:
+```cmake
+option(MYLIB_BUILD_DOCS "Build the documentation" ${PROJECT_IS_TOP_LEVEL})
+if(MYLIB_BUILD_DOCS)
+    CPMAddPackage(
+        GITHUB_REPOSITORY "svalorzen/AutoDoxygen"
+        GIT_TAG "main"
+    )
+    autodoxygen_add_docs(HEADER_DIR "include")
+endif()
+```
+With `PROJECT_IS_TOP_LEVEL` (CMake 3.21+) as the default, the docs are on when
+your project is built on its own and off when it is used as a dependency.
+
 Changing settings
 -----------------
 
