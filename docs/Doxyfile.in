@@ -984,6 +984,10 @@ INPUT_FILE_ENCODING    =
 # *.f18, *.f, *.for, *.vhd, *.vhdl, *.ucf, *.qsf and *.ice.
 
 FILE_PATTERNS          = *.h \
+                         *.hh \
+                         *.hpp \
+                         *.hxx \
+                         *.h++ \
                          *.md
 
 # The RECURSIVE tag can be used to specify whether or not subdirectories should

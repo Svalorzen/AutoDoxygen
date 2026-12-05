@@ -26,7 +26,12 @@ set(DOXYFILE_OUT "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile")
 
 configure_file("${DOXYFILE_IN}" "${DOXYFILE_OUT}" @ONLY)
 
-file(GLOB_RECURSE ALL_HEADERS "${DOXYGEN_INPUT_DIR}/*.h")
+file(GLOB_RECURSE ALL_HEADERS
+     "${DOXYGEN_INPUT_DIR}/*.h"
+     "${DOXYGEN_INPUT_DIR}/*.hh"
+     "${DOXYGEN_INPUT_DIR}/*.hpp"
+     "${DOXYGEN_INPUT_DIR}/*.hxx"
+     "${DOXYGEN_INPUT_DIR}/*.h++")
 
 add_custom_command(OUTPUT ${DOXYGEN_INDEX_FILE}
                    DEPENDS ${ALL_HEADERS} "${DOXYFILE_IN_DIR}/custom.css" "${DOXYFILE_IN_DIR}/header.html"
