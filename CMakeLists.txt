@@ -26,17 +26,18 @@ set(DOXYFILE_OUT "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile")
 
 configure_file("${DOXYFILE_IN}" "${DOXYFILE_OUT}" @ONLY)
 
-file(GLOB_RECURSE ALL_HEADERS
+# CONFIGURE_DEPENDS re-runs the glob on every build, so new files are noticed.
+file(GLOB_RECURSE DOC_INPUTS CONFIGURE_DEPENDS
      "${DOXYGEN_INPUT_DIR}/*.h"
      "${DOXYGEN_INPUT_DIR}/*.hh"
      "${DOXYGEN_INPUT_DIR}/*.hpp"
      "${DOXYGEN_INPUT_DIR}/*.hxx"
-     "${DOXYGEN_INPUT_DIR}/*.h++")
+     "${DOXYGEN_INPUT_DIR}/*.h++"
+     "${DOXYGEN_INPUT_DIR}/*.md")
 
 add_custom_command(OUTPUT ${DOXYGEN_INDEX_FILE}
-                   DEPENDS ${ALL_HEADERS} "${DOXYFILE_IN_DIR}/custom.css" "${DOXYFILE_IN_DIR}/header.html"
+                   DEPENDS "${DOXYFILE_OUT}" ${DOC_INPUTS} "${DOXYFILE_IN_DIR}/custom.css" "${DOXYFILE_IN_DIR}/header.html"
                    COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYFILE_OUT}
-                   MAIN_DEPENDENCY ${DOXYFILE_OUT} ${DOXYFILE_IN}
                    COMMENT "Generating docs")
 
 add_custom_target(Doxygen ALL DEPENDS ${DOXYGEN_INDEX_FILE})
