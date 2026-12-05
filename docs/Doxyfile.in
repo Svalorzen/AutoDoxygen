@@ -27,7 +27,9 @@ HTML_EXTRA_FILES       = "@AUTODOXY_AWESOME_DIR@/doxygen-awesome-darkmode-toggle
                          "@AUTODOXY_AWESOME_DIR@/doxygen-awesome-fragment-copy-button.js" \
                          "@AUTODOXY_AWESOME_DIR@/doxygen-awesome-paragraph-link.js"
 
-# Graphs
+# Graphs, drawn only when Graphviz is installed
+HAVE_DOT               = @AUTODOXY_HAVE_DOT@
+DOT_PATH               = "@AUTODOXY_DOT_PATH@"
 COLLABORATION_GRAPH    = NO
 DOT_IMAGE_FORMAT       = svg
 

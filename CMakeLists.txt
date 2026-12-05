@@ -36,7 +36,7 @@ function(autodoxygen_add_docs)
         set(ARG_HEADER_DIR "include")
     endif()
 
-    find_package(Doxygen REQUIRED)
+    find_package(Doxygen REQUIRED OPTIONAL_COMPONENTS dot)
 
     # Values substituted into Doxyfile.in.
     get_property(AUTODOXY_DOCS_DIR GLOBAL PROPERTY AUTODOXY_DOCS_DIR)
@@ -45,6 +45,16 @@ function(autodoxygen_add_docs)
     get_filename_component(AUTODOXY_INPUT_DIR "${ARG_HEADER_DIR}" ABSOLUTE
                            BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
     set(AUTODOXY_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/docs/doxygen")
+
+    # Graphs need Graphviz's dot, so only draw them when it's installed.
+    set(AUTODOXY_HAVE_DOT NO)
+    set(AUTODOXY_DOT_PATH "")
+    if(TARGET Doxygen::dot)
+        set(AUTODOXY_HAVE_DOT YES)
+        get_target_property(dot Doxygen::dot IMPORTED_LOCATION)
+        get_filename_component(AUTODOXY_DOT_PATH "${dot}" DIRECTORY)
+    endif()
+
     set(AUTODOXY_USER_INCLUDE "")
     set(user_doxyfile "")
     if(ARG_DOXYFILE)
