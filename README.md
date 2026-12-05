@@ -65,3 +65,10 @@ USE_MDFILE_AS_MAINPAGE = README.md
 INPUT                 += README.md
 HTML_EXTRA_STYLESHEET += docs/extra.css
 ```
+The docs are rebuilt when the headers, the Markdown files next to them or the
+`DOXYFILE` change. To also rebuild them when files added by the `DOXYFILE`
+change, list those files in `DEPENDS`:
+```cmake
+autodoxygen_add_docs(HEADER_DIR "include" DOXYFILE "docs/Doxyfile"
+                     DEPENDS "README.md" "docs/extra.css")
+```

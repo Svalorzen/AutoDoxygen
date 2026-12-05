@@ -33,16 +33,19 @@ endif()
 set_property(GLOBAL PROPERTY AUTODOXY_DOCS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/docs")
 set_property(GLOBAL PROPERTY AUTODOXY_AWESOME_DIR "${doxygen-awesome-css_SOURCE_DIR}")
 
-# autodoxygen_add_docs([HEADER_DIR <dir>] [DOXYFILE <file>] [ALL])
+# autodoxygen_add_docs([HEADER_DIR <dir>] [DOXYFILE <file>]
+#                      [DEPENDS <files>...] [ALL])
 #
 # Adds the target autodoc_<project>, which builds the docs of the calling
 # project. Paths are relative to the calling CMakeLists.txt.
 #
 # HEADER_DIR  Folder with the headers to document; defaults to "include".
 # DOXYFILE    Doxygen settings that override ours; it is read last.
+# DEPENDS     More files that should rebuild the docs when they change,
+#             such as ones the DOXYFILE adds.
 # ALL         Also build the docs as part of the default build.
 function(autodoxygen_add_docs)
-    cmake_parse_arguments(PARSE_ARGV 0 ARG "ALL" "HEADER_DIR;DOXYFILE" "")
+    cmake_parse_arguments(PARSE_ARGV 0 ARG "ALL" "HEADER_DIR;DOXYFILE" "DEPENDS")
     if(ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "autodoxygen_add_docs: unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
     endif()
@@ -108,6 +111,12 @@ function(autodoxygen_add_docs)
         set(AUTODOXY_USER_INCLUDE "@INCLUDE = \"${user_doxyfile}\"")
     endif()
 
+    set(extra_depends "")
+    foreach(file IN LISTS ARG_DEPENDS)
+        get_filename_component(file "${file}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        list(APPEND extra_depends "${file}")
+    endforeach()
+
     set(doxyfile "${CMAKE_CURRENT_BINARY_DIR}/docs/Doxyfile")
     set(index_file "${AUTODOXY_OUTPUT_DIR}/html/index.html")
 
@@ -126,7 +135,8 @@ function(autodoxygen_add_docs)
     # Running from the caller's folder makes relative paths in DOXYFILE
     # resolve from there.
     add_custom_command(OUTPUT "${index_file}"
-                       DEPENDS "${doxyfile}" ${user_doxyfile} ${inputs} "${AUTODOXY_DOCS_DIR}/custom.css" "${AUTODOXY_HEADER}"
+                       DEPENDS "${doxyfile}" ${user_doxyfile} ${extra_depends} ${inputs}
+                               "${AUTODOXY_DOCS_DIR}/custom.css" "${AUTODOXY_HEADER}"
                        COMMAND "${DOXYGEN_EXECUTABLE}" "${doxyfile}"
                        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
                        COMMENT "Generating docs for ${PROJECT_NAME}")
