@@ -18,7 +18,7 @@ if(TARGET Doxygen::dot)
     set(have_dot YES)
 endif()
 
-set(cpm_tests basic rebuild default-build override nested no-dot old-usage)
+set(cpm_tests basic rebuild inputs default-build override nested no-dot old-usage)
 foreach(case add-cpm add-fetchcontent ${cpm_tests})
     add_test(NAME ${case}
              COMMAND "${CMAKE_COMMAND}"

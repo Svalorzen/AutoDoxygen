@@ -5,7 +5,7 @@ project(AutoDoxygen VERSION 0.1.0 LANGUAGES NONE)
 if(DEFINED AUTODOXY_HEADER_DIR)
     message(WARNING
         "AutoDoxygen: AUTODOXY_HEADER_DIR is no longer used, and no docs target "
-        "was created from it. Call autodoxygen_add_docs(HEADER_DIR ${AUTODOXY_HEADER_DIR}) "
+        "was created from it. Call autodoxygen_add_docs(INPUT ${AUTODOXY_HEADER_DIR}) "
         "after adding the package instead; see the README.")
 endif()
 
@@ -33,24 +33,53 @@ endif()
 set_property(GLOBAL PROPERTY AUTODOXY_DOCS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/docs")
 set_property(GLOBAL PROPERTY AUTODOXY_AWESOME_DIR "${doxygen-awesome-css_SOURCE_DIR}")
 
-# autodoxygen_add_docs([HEADER_DIR <dir>] [DOXYFILE <file>]
+# _autodoxygen_absolute(<var> <paths>...): sets <var> to the paths made
+# absolute, relative to the calling CMakeLists.txt.
+function(_autodoxygen_absolute var)
+    set(result "")
+    foreach(path IN LISTS ARGN)
+        get_filename_component(path "${path}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        list(APPEND result "${path}")
+    endforeach()
+    set(${var} "${result}" PARENT_SCOPE)
+endfunction()
+
+# _autodoxygen_doxyfile_list(<var> <values>...): sets <var> to the values as a
+# Doxyfile list, each one quoted so it may contain spaces.
+function(_autodoxygen_doxyfile_list var)
+    set(result "")
+    foreach(value IN LISTS ARGN)
+        string(APPEND result " \"${value}\"")
+    endforeach()
+    string(STRIP "${result}" result)
+    set(${var} "${result}" PARENT_SCOPE)
+endfunction()
+
+# autodoxygen_add_docs([INPUT <paths>...] [EXCLUDE <paths>...]
+#                      [FILE_PATTERNS <patterns>...] [DOXYFILE <file>]
 #                      [DEPENDS <files>...] [ALL])
 #
 # Adds the target autodoc_<project>, which builds the docs of the calling
 # project. Paths are relative to the calling CMakeLists.txt.
 #
-# HEADER_DIR  Folder with the headers to document; defaults to "include".
-# DOXYFILE    Doxygen settings that override ours; it is read last.
-# DEPENDS     More files that should rebuild the docs when they change,
-#             such as ones the DOXYFILE adds.
-# ALL         Also build the docs as part of the default build.
+# INPUT          Folders and files to document; defaults to "include".
+# EXCLUDE        Folders and files to leave out.
+# FILE_PATTERNS  Which files to document in the INPUT folders; defaults to
+#                *.h *.hh *.hpp *.hxx *.h++ *.md.
+# DOXYFILE       Doxygen settings that override ours; it is read last.
+# DEPENDS        More files that should rebuild the docs when they change,
+#                such as ones the DOXYFILE adds.
+# ALL            Also build the docs as part of the default build.
 function(autodoxygen_add_docs)
-    cmake_parse_arguments(PARSE_ARGV 0 ARG "ALL" "HEADER_DIR;DOXYFILE" "DEPENDS")
+    cmake_parse_arguments(PARSE_ARGV 0 ARG "ALL" "DOXYFILE" "INPUT;EXCLUDE;FILE_PATTERNS;DEPENDS")
     if(ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "autodoxygen_add_docs: unknown arguments: ${ARG_UNPARSED_ARGUMENTS}")
     endif()
-    if(NOT DEFINED ARG_HEADER_DIR)
-        set(ARG_HEADER_DIR "include")
+    if(NOT ARG_INPUT)
+        set(ARG_INPUT include)
+    endif()
+    if(NOT ARG_FILE_PATTERNS)
+        set(ARG_FILE_PATTERNS *.h *.hh *.hpp *.hxx *.h++ *.md)
     endif()
 
     find_package(Doxygen REQUIRED OPTIONAL_COMPONENTS dot)
@@ -61,9 +90,16 @@ function(autodoxygen_add_docs)
     set(AUTODOXY_PROJECT_NAME "${PROJECT_NAME}")
     set(AUTODOXY_PROJECT_VERSION "${PROJECT_VERSION}")
     string(REPLACE "\"" "\\\"" AUTODOXY_PROJECT_BRIEF "${PROJECT_DESCRIPTION}")
-    get_filename_component(AUTODOXY_INPUT_DIR "${ARG_HEADER_DIR}" ABSOLUTE
-                           BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
     set(AUTODOXY_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/docs/doxygen")
+
+    # AutoDoxygen's own files are always excluded, so the docs never depend
+    # on themselves.
+    _autodoxygen_absolute(input ${ARG_INPUT})
+    _autodoxygen_absolute(exclude ${ARG_EXCLUDE})
+    list(APPEND exclude "${CMAKE_CURRENT_BINARY_DIR}/docs")
+    _autodoxygen_doxyfile_list(AUTODOXY_INPUT ${input})
+    _autodoxygen_doxyfile_list(AUTODOXY_EXCLUDE ${exclude})
+    _autodoxygen_doxyfile_list(AUTODOXY_FILE_PATTERNS ${ARG_FILE_PATTERNS})
 
     # Graphs need Graphviz's dot, so only draw them when it's installed.
     set(AUTODOXY_HAVE_DOT NO)
@@ -111,11 +147,7 @@ function(autodoxygen_add_docs)
         set(AUTODOXY_USER_INCLUDE "@INCLUDE = \"${user_doxyfile}\"")
     endif()
 
-    set(extra_depends "")
-    foreach(file IN LISTS ARG_DEPENDS)
-        get_filename_component(file "${file}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-        list(APPEND extra_depends "${file}")
-    endforeach()
+    _autodoxygen_absolute(extra_depends ${ARG_DEPENDS})
 
     set(doxyfile "${CMAKE_CURRENT_BINARY_DIR}/docs/Doxyfile")
     set(index_file "${AUTODOXY_OUTPUT_DIR}/html/index.html")
@@ -123,14 +155,37 @@ function(autodoxygen_add_docs)
     configure_file("${AUTODOXY_DOCS_DIR}/Doxyfile.in" "${doxyfile}" @ONLY)
     file(MAKE_DIRECTORY "${AUTODOXY_OUTPUT_DIR}")
 
-    # CONFIGURE_DEPENDS re-runs the glob on every build, so new files are noticed.
-    file(GLOB_RECURSE inputs CONFIGURE_DEPENDS
-         "${AUTODOXY_INPUT_DIR}/*.h"
-         "${AUTODOXY_INPUT_DIR}/*.hh"
-         "${AUTODOXY_INPUT_DIR}/*.hpp"
-         "${AUTODOXY_INPUT_DIR}/*.hxx"
-         "${AUTODOXY_INPUT_DIR}/*.h++"
-         "${AUTODOXY_INPUT_DIR}/*.md")
+    # The docs depend on what Doxygen reads: the files in INPUT, and the files
+    # matching FILE_PATTERNS in its folders, minus EXCLUDE. CONFIGURE_DEPENDS
+    # re-runs the globs on every build, so new files are noticed. Paths that
+    # don't exist yet are taken as folders, such as for generated headers.
+    set(found "")
+    foreach(path IN LISTS input)
+        if(EXISTS "${path}" AND NOT IS_DIRECTORY "${path}")
+            list(APPEND found "${path}")
+        else()
+            set(globs "")
+            foreach(pattern IN LISTS ARG_FILE_PATTERNS)
+                list(APPEND globs "${path}/${pattern}")
+            endforeach()
+            file(GLOB_RECURSE files CONFIGURE_DEPENDS ${globs})
+            list(APPEND found ${files})
+        endif()
+    endforeach()
+    set(inputs "")
+    foreach(file IN LISTS found)
+        set(excluded FALSE)
+        foreach(path IN LISTS exclude)
+            string(FIND "${file}/" "${path}/" pos)
+            if(pos EQUAL 0)
+                set(excluded TRUE)
+                break()
+            endif()
+        endforeach()
+        if(NOT excluded)
+            list(APPEND inputs "${file}")
+        endif()
+    endforeach()
 
     # Running from the caller's folder makes relative paths in DOXYFILE
     # resolve from there.

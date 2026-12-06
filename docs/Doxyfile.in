@@ -6,14 +6,10 @@ PROJECT_NUMBER         = "@AUTODOXY_PROJECT_VERSION@"
 PROJECT_BRIEF          = "@AUTODOXY_PROJECT_BRIEF@"
 OUTPUT_DIRECTORY       = "@AUTODOXY_OUTPUT_DIR@"
 
-# Input
-INPUT                  = "@AUTODOXY_INPUT_DIR@"
-FILE_PATTERNS          = *.h \
-                         *.hh \
-                         *.hpp \
-                         *.hxx \
-                         *.h++ \
-                         *.md
+# Input, from autodoxygen_add_docs()'s INPUT, EXCLUDE and FILE_PATTERNS
+INPUT                  = @AUTODOXY_INPUT@
+EXCLUDE                = @AUTODOXY_EXCLUDE@
+FILE_PATTERNS          = @AUTODOXY_FILE_PATTERNS@
 RECURSIVE              = YES
 TOC_INCLUDE_HEADINGS   = 5
 
