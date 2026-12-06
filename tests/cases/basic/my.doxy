@@ -1,0 +1,5 @@
+# Settings for the override test.
+PROJECT_BRIEF          = "Overridden brief"
+USE_MDFILE_AS_MAINPAGE = README.md
+INPUT                 += README.md
+HTML_EXTRA_STYLESHEET += extra.css
