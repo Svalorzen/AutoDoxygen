@@ -57,7 +57,7 @@ endfunction()
 
 # autodoxygen_add_docs([INPUT <paths>...] [EXCLUDE <paths>...]
 #                      [FILE_PATTERNS <patterns>...] [DOXYFILE <file>]
-#                      [DEPENDS <files>...] [ALL])
+#                      [DEPENDS <files-or-targets>...] [ALL])
 #
 # Adds the target autodoc_<project>, which builds the docs of the calling
 # project. Paths are relative to the calling CMakeLists.txt.
@@ -68,7 +68,8 @@ endfunction()
 #                *.h *.hh *.hpp *.hxx *.h++ *.md.
 # DOXYFILE       Doxygen settings that override ours; it is read last.
 # DEPENDS        More files that should rebuild the docs when they change,
-#                such as ones the DOXYFILE adds.
+#                such as ones the DOXYFILE adds, and targets to build before
+#                the docs, such as header generators.
 # ALL            Also build the docs as part of the default build.
 function(autodoxygen_add_docs)
     cmake_parse_arguments(PARSE_ARGV 0 ARG "ALL" "DOXYFILE" "INPUT;EXCLUDE;FILE_PATTERNS;DEPENDS")
@@ -147,7 +148,18 @@ function(autodoxygen_add_docs)
         set(AUTODOXY_USER_INCLUDE "@INCLUDE = \"${user_doxyfile}\"")
     endif()
 
-    _autodoxygen_absolute(extra_depends ${ARG_DEPENDS})
+    # A DEPENDS entry that isn't an existing file is taken as a target, which
+    # may also be defined after this call.
+    set(extra_depends "")
+    set(depend_targets "")
+    foreach(dep IN LISTS ARG_DEPENDS)
+        get_filename_component(path "${dep}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        if(TARGET "${dep}" OR NOT EXISTS "${path}")
+            list(APPEND depend_targets "${dep}")
+        else()
+            list(APPEND extra_depends "${path}")
+        endif()
+    endforeach()
 
     set(doxyfile "${CMAKE_CURRENT_BINARY_DIR}/docs/Doxyfile")
     set(index_file "${AUTODOXY_OUTPUT_DIR}/html/index.html")
@@ -201,6 +213,9 @@ function(autodoxygen_add_docs)
         set(all ALL)
     endif()
     add_custom_target("autodoc_${PROJECT_NAME}" ${all} DEPENDS "${index_file}")
+    if(depend_targets)
+        add_dependencies("autodoc_${PROJECT_NAME}" ${depend_targets})
+    endif()
 endfunction()
 
 # Tests, only when AutoDoxygen is the top-level project; run them with ctest.

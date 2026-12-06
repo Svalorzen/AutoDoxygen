@@ -185,6 +185,18 @@ elseif(CASE STREQUAL "inputs")
     build(autodoc_basic)
     expect_no_output("${DOCS_RAN}")
 
+elseif(CASE STREQUAL "generated")
+    # A header generated into the build folder, documented through INPUT;
+    # DEPENDS makes the docs wait for its generator.
+    copy_case(basic "${SRC}")
+    configure("${SRC}" -DGENERATED=ON "-DDOCS_ARGS=INPUT,include,${BUILD}/generated,DEPENDS,codegen")
+    build(autodoc_basic)
+    expect_file("${HTML}/generated_8hpp.html")
+    file(WRITE "${SRC}/generated.hpp.in" "#pragma once\n/// \\file\n/// \\brief A regenerated header.\n")
+    build(autodoc_basic)
+    expect_output("${DOCS_RAN}")
+    expect_in("${HTML}/generated_8hpp.html" "A regenerated header.")
+
 elseif(CASE STREQUAL "default-build")
     copy_case(basic "${SRC}")
     configure("${SRC}")
