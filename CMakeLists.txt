@@ -29,6 +29,12 @@ else()
     FetchContent_MakeAvailable(doxygen-awesome-css)
 endif()
 
+# Settings of the autodoc_<project>_serve targets.
+set(AUTODOXY_SERVE_PORT 8000 CACHE STRING
+    "Port the autodoc_<project>_serve targets serve the docs on; 0 picks any free port")
+option(AUTODOXY_SERVE_OPEN
+       "Open the docs in a web browser when an autodoc_<project>_serve target serves them" ON)
+
 # autodoxygen_add_docs() runs in its caller's scope, so remember where our files are.
 set_property(GLOBAL PROPERTY AUTODOXY_DOCS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/docs")
 set_property(GLOBAL PROPERTY AUTODOXY_AWESOME_DIR "${doxygen-awesome-css_SOURCE_DIR}")
@@ -60,7 +66,9 @@ endfunction()
 #                      [DEPENDS <files-or-targets>...] [ALL])
 #
 # Adds the target autodoc_<project>, which builds the docs of the calling
-# project. Paths are relative to the calling CMakeLists.txt.
+# project, and autodoc_<project>_serve, which builds them and serves them
+# locally over HTTP (when Python is installed). Paths are relative to the
+# calling CMakeLists.txt.
 #
 # INPUT          Folders and files to document; defaults to "include".
 # EXCLUDE        Folders and files to leave out.
@@ -215,6 +223,26 @@ function(autodoxygen_add_docs)
     add_custom_target("autodoc_${PROJECT_NAME}" ${all} DEPENDS "${index_file}")
     if(depend_targets)
         add_dependencies("autodoc_${PROJECT_NAME}" ${depend_targets})
+    endif()
+
+    # Browsers keep the settings of pages opened from disk, such as Doxygen
+    # Awesome's dark mode, per page; served over HTTP, they apply to all of
+    # them. USES_TERMINAL shows the server's output as it runs, and lets
+    # Ctrl+C stop it.
+    find_package(Python3 3.7 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        set(open "")
+        if(AUTODOXY_SERVE_OPEN)
+            set(open --open)
+        endif()
+        add_custom_target("autodoc_${PROJECT_NAME}_serve"
+                          COMMAND "${Python3_EXECUTABLE}" "${AUTODOXY_DOCS_DIR}/serve.py"
+                                  "${AUTODOXY_OUTPUT_DIR}/html" --port "${AUTODOXY_SERVE_PORT}" ${open}
+                          USES_TERMINAL VERBATIM)
+        add_dependencies("autodoc_${PROJECT_NAME}_serve" "autodoc_${PROJECT_NAME}")
+    else()
+        message(STATUS "AutoDoxygen: Python 3.7 or newer wasn't found, so there is "
+                       "no autodoc_${PROJECT_NAME}_serve target to serve the docs.")
     endif()
 endfunction()
 

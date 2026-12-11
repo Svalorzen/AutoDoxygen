@@ -47,6 +47,27 @@ folder to `EXCLUDE`.
 Every project that calls `autodoxygen_add_docs()` gets its own target, so the
 docs of nested projects can be built separately.
 
+Viewing the docs
+----------------
+
+To see the docs, build the target `autodoc_<project>_serve`:
+```sh
+cmake --build build --target autodoc_<project>_serve
+```
+It builds the docs if needed, serves them at `http://127.0.0.1:8000/`, and opens
+them in your web browser; press Ctrl+C to stop it. While it runs, you can
+rebuild the docs from another terminal and reload the page. It needs Python 3.7
+or newer; without it, the target isn't created.
+
+Two cache variables change what it does:
+- `AUTODOXY_SERVE_PORT`: the port to serve on, 8000 by default; `0` picks any
+  free port.
+- `AUTODOXY_SERVE_OPEN`: set it to `OFF` to only print the address, without
+  opening a browser.
+
+Opening the HTML files directly works too, but browsers then keep the settings
+of each page, such as the dark mode, separately.
+
 Changing Doxygen settings
 -------------------------
 

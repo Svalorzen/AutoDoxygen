@@ -4,7 +4,7 @@
 #
 # tests/CMakeLists.txt runs it with -P and sets CASE, CASES_DIR, WORK_DIR,
 # AUTODOXYGEN_DIR, CPM_FILE, CPM_CACHE, GENERATOR, MAKE_PROGRAM,
-# DOXYGEN_EXECUTABLE, DOXYGEN_VERSION and HAVE_DOT.
+# DOXYGEN_EXECUTABLE, DOXYGEN_VERSION, HAVE_DOT and PYTHON_EXECUTABLE.
 cmake_minimum_required(VERSION 3.14)
 
 function(fail message)
@@ -15,10 +15,12 @@ function(copy_case name dest)
     file(COPY "${CASES_DIR}/${name}/" DESTINATION "${dest}")
 endfunction()
 
-# run_cmake(<what> <args>...): runs CMake; its output is kept in OUTPUT.
+# run_cmake(<what> <args>...): runs CMake; its output is kept in OUTPUT. It
+# fails after STEP_TIMEOUT seconds.
 macro(run_cmake what)
     math(EXPR STEP "${STEP} + 1")
     execute_process(COMMAND "${CMAKE_COMMAND}" ${ARGN}
+                    TIMEOUT ${STEP_TIMEOUT}
                     RESULT_VARIABLE result
                     OUTPUT_VARIABLE OUTPUT ERROR_VARIABLE OUTPUT)
     file(WRITE "${WORK_DIR}/${STEP}-${what}.log" "${OUTPUT}")
@@ -98,6 +100,7 @@ function(expect_no_output regex)
 endfunction()
 
 set(STEP 0)
+set(STEP_TIMEOUT 600)
 set(SRC "${WORK_DIR}/src")
 set(BUILD "${WORK_DIR}/build")
 set(HTML "${BUILD}/docs/doxygen/html")
@@ -267,6 +270,39 @@ elseif(CASE STREQUAL "no-dot")
     expect_match("${DOXYFILE}" "HAVE_DOT *= NO")
     build(autodoc_basic)
     expect_file("${HTML}/index.html")
+
+elseif(CASE STREQUAL "no-python")
+    copy_case(basic "${SRC}")
+    configure("${SRC}" -DCMAKE_DISABLE_FIND_PACKAGE_Python3=ON)
+    expect_output("no autodoc_basic_serve target")
+    build(autodoc_basic)
+    expect_file("${HTML}/index.html")
+
+elseif(CASE STREQUAL "serve")
+    # Without AUTODOXY_SERVE_OPEN, the server doesn't open a browser; that's
+    # checked in the build files of the generators that have one for it.
+    copy_case(basic "${SRC}")
+    configure("${SRC}" -DAUTODOXY_SERVE_OPEN=OFF)
+    set(build_file "")
+    if(GENERATOR STREQUAL "Ninja")
+        set(build_file "${BUILD}/build.ninja")
+    elseif(GENERATOR MATCHES "Makefiles")
+        set(build_file "${BUILD}/CMakeFiles/autodoc_basic_serve.dir/build.make")
+    endif()
+    if(build_file)
+        expect_in("${build_file}" "serve.py")
+        expect_not_in("${build_file}" "--open")
+    endif()
+    # The browser it opens is browser.py, which saves the page it was opened
+    # on and stops the server.
+    configure("${SRC}" -DAUTODOXY_SERVE_OPEN=ON -DAUTODOXY_SERVE_PORT=0)
+    set(page "${WORK_DIR}/served.html")
+    set(ENV{BROWSER} "\"${PYTHON_EXECUTABLE}\" \"${CMAKE_CURRENT_LIST_DIR}/browser.py\" %s \"${page}\"")
+    set(STEP_TIMEOUT 120)
+    build(autodoc_basic_serve)
+    expect_output("${DOCS_RAN}")
+    expect_output("Serving the docs at http://127\\.0\\.0\\.1:[0-9]+/")
+    expect_in("${page}" "DoxygenAwesomeDarkModeToggle.init()")
 
 elseif(CASE STREQUAL "old-usage")
     copy_case(basic "${SRC}")

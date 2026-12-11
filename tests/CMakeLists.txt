@@ -18,7 +18,13 @@ if(TARGET Doxygen::dot)
     set(have_dot YES)
 endif()
 
-set(cpm_tests basic rebuild inputs generated default-build override nested no-dot old-usage)
+find_package(Python3 3.7 COMPONENTS Interpreter)
+
+set(cpm_tests basic rebuild inputs generated default-build override nested no-dot no-python old-usage)
+# The serve test needs Python, and stops the server with a POSIX signal.
+if(Python3_Interpreter_FOUND AND NOT WIN32)
+    list(APPEND cpm_tests serve)
+endif()
 foreach(case add-cpm add-fetchcontent ${cpm_tests})
     add_test(NAME ${case}
              COMMAND "${CMAKE_COMMAND}"
@@ -33,6 +39,7 @@ foreach(case add-cpm add-fetchcontent ${cpm_tests})
                      "-DDOXYGEN_EXECUTABLE=${DOXYGEN_EXECUTABLE}"
                      "-DDOXYGEN_VERSION=${DOXYGEN_VERSION}"
                      "-DHAVE_DOT=${have_dot}"
+                     "-DPYTHON_EXECUTABLE=${Python3_EXECUTABLE}"
                      -P "${CMAKE_CURRENT_SOURCE_DIR}/run.cmake")
 endforeach()
 
